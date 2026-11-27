@@ -3,6 +3,7 @@ FROM --platform=$BUILDPLATFORM golang:1.24.2 AS builder
 
 ARG TARGETOS
 ARG TARGETARCH
+ARG TARGETVARIANT
 ARG LD_FLAGS
 
 LABEL org.opencontainers.image.source="https://github.com/kjanat/chatlogger-api-go"
@@ -26,7 +27,9 @@ else echo "Not a 32-bit architecture ($BIT), using default gorm version"; fi
 RUN go mod tidy
 
 # Build the worker binary for linux
-RUN GOOS=${TARGETOS} GOARCH=${TARGETARCH} go build \
+RUN if [ "$TARGETARCH" = "arm" ] && [ -n "$TARGETVARIANT" ]; then \
+    export GOARM="${TARGETVARIANT#v}"; \
+fi && GOOS="${TARGETOS}" GOARCH="${TARGETARCH}" go build \
 -ldflags="${LD_FLAGS}" \
 -o /out/worker \
 ./cmd/worker
